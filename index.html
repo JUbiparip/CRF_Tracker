@@ -20,6 +20,7 @@ h1{margin:4px 0 6px;font-size:clamp(24px,4vw,38px);background:linear-gradient(90
 .btn:hover{box-shadow:0 0 18px rgba(0,240,255,.5);transform:translateY(-1px)}
 .btn.ghost{color:var(--mag);border-color:rgba(255,43,214,.5);background:rgba(255,43,214,.06)}
 .btn.danger{color:var(--red);border-color:rgba(255,77,109,.5);background:rgba(255,77,109,.06)}
+.hbtns{display:flex;gap:10px;flex-wrap:wrap}
 .btn.sm{padding:4px 10px;font-size:13px}
 nav.tabs{display:flex;gap:10px;margin:22px 0;flex-wrap:wrap}
 .tab{cursor:pointer;padding:10px 22px;border-radius:12px;border:1px solid rgba(0,240,255,.3);background:rgba(0,0,0,.3);color:var(--mut);font-weight:700;letter-spacing:.08em;font-size:14px;font-family:inherit;transition:.2s}
@@ -86,7 +87,12 @@ footer{color:var(--mut);font-size:12px;text-align:center;margin-top:30px;line-he
       <h1>Cement &amp; CRF Kontrolna ploča</h1>
       <p>Formule su preuzete iz Excel tabele · promjene se odmah računaju i čuvaju u pregledniku</p>
     </div>
-    <div><button class="btn ghost" id="btnReset">Reset na početne vrijednosti</button></div>
+    <div class="hbtns">
+      <button class="btn" id="btnExport">⭳ Preuzmi JSON</button>
+      <button class="btn" id="btnImport">⭱ Učitaj JSON</button>
+      <input type="file" id="fileImport" accept=".json,application/json" hidden>
+      <button class="btn ghost" id="btnReset">Reset na početne vrijednosti</button>
+    </div>
   </header>
 
   <nav class="tabs">
@@ -409,6 +415,76 @@ $('#btnReset').addEventListener('click', () => {
   buildCement();
   updateCement();
   buildCrf();
+});
+
+/* ---------- JSON EXPORT / IMPORT ---------- */
+function exportJson () {
+  const payload = {
+    app: 'DPM Metals Produkcijski Monitor',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    cement: state.cement,
+    crf: { rows: state.crf.rows }
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  const d = new Date().toISOString().slice(0, 10);
+  a.href = URL.createObjectURL(blob);
+  a.download = 'produkcija_' + d + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function sanitizeRow (r) {
+  return {
+    id: r.id ? String(r.id) : uid(),
+    datum: /^\d{4}-\d{2}-\d{2}$/.test(r.datum) ? r.datum : '2026-11-26',
+    smjena: num(r.smjena) || 1,
+    radiliste: String(r.radiliste || 'RUP_0855_XCT_775_SEC1'),
+    faza: num(r.faza) || 1,
+    tip: String(r.tip || 'CRF'),
+    ciklusi: num(r.ciklusi),
+    vol: num(r.vol)
+  };
+}
+
+function importJson (text) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { throw new Error('Fajl nije ispravan JSON.'); }
+  if (!data || typeof data !== 'object' || !data.cement || typeof data.cement !== 'object' ||
+      !data.crf || !Array.isArray(data.crf.rows)) {
+    throw new Error('JSON nema očekivanu strukturu (cement i crf.rows).');
+  }
+  const cement = {};
+  Object.keys(DEF_CEM).forEach(k => {
+    cement[k] = data.cement[k] !== undefined ? num(data.cement[k]) : DEF_CEM[k];
+  });
+  const rows = data.crf.rows.map(sanitizeRow);
+  state = { cement, crf: { rows } };
+  save();
+  buildCement();
+  updateCement();
+  buildCrf();
+}
+
+$('#btnExport').addEventListener('click', exportJson);
+$('#btnImport').addEventListener('click', () => $('#fileImport').click());
+$('#fileImport').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      importJson(String(ev.target.result));
+      alert('Podaci su učitani: ' + f.name);
+    } catch (err) {
+      alert('Greška pri učitavanju: ' + err.message);
+    }
+  };
+  reader.readAsText(f, 'utf-8');
+  e.target.value = '';
 });
 
 /* ---------- INIT ---------- */
