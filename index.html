@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DPM Metals · Produkcijski Monitor</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#03060f;--panel:rgba(12,20,42,.7);--cyan:#00f0ff;--mag:#ff2bd6;--lime:#b6ff3b;--txt:#e6f1ff;--mut:#7a8bb0;--red:#ff4d6d}
+body{margin:0;min-height:100vh;font-family:"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;color:var(--txt);
+background:radial-gradient(1200px 600px at 10% -10%,rgba(255,43,214,.18),transparent 60%),radial-gradient(900px 500px at 110% 10%,rgba(0,240,255,.18),transparent 60%),var(--bg);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(0,240,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,.05) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.scan{position:fixed;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px);pointer-events:none;z-index:2}
+.wrap{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:28px 20px 60px}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:24px 28px;border-radius:20px;background:linear-gradient(135deg,rgba(0,240,255,.12),rgba(255,43,214,.10));border:1px solid rgba(0,240,255,.3);box-shadow:0 0 40px rgba(0,240,255,.12)}
+.eyebrow{font-size:12px;letter-spacing:.3em;color:var(--mag);font-weight:700}
+h1{margin:4px 0 6px;font-size:clamp(24px,4vw,38px);background:linear-gradient(90deg,var(--cyan),#fff,var(--mag));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--mut)}
+.btn{cursor:pointer;border-radius:10px;padding:9px 16px;font-weight:600;font-size:14px;color:var(--cyan);background:rgba(0,240,255,.08);border:1px solid rgba(0,240,255,.5);transition:.2s;font-family:inherit}
+.btn:hover{box-shadow:0 0 18px rgba(0,240,255,.5);transform:translateY(-1px)}
+.btn.ghost{color:var(--mag);border-color:rgba(255,43,214,.5);background:rgba(255,43,214,.06)}
+.btn.danger{color:var(--red);border-color:rgba(255,77,109,.5);background:rgba(255,77,109,.06)}
+.btn.sm{padding:4px 10px;font-size:13px}
+nav.tabs{display:flex;gap:10px;margin:22px 0;flex-wrap:wrap}
+.tab{cursor:pointer;padding:10px 22px;border-radius:12px;border:1px solid rgba(0,240,255,.3);background:rgba(0,0,0,.3);color:var(--mut);font-weight:700;letter-spacing:.08em;font-size:14px;font-family:inherit;transition:.2s}
+.tab.active{color:#001;background:linear-gradient(90deg,var(--cyan),#7af7ff);box-shadow:0 0 22px rgba(0,240,255,.6)}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--panel);border:1px solid rgba(0,240,255,.22);border-radius:18px;padding:20px 22px;margin-bottom:18px;backdrop-filter:blur(12px);box-shadow:0 0 30px rgba(0,240,255,.06)}
+.card h2{margin:0 0 14px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar h2{margin:0 auto 0 0;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan)}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}
+.inp{display:flex;align-items:center;gap:8px}
+.cell{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--mag);border:1px solid rgba(255,43,214,.4);border-radius:6px;padding:1px 6px;margin-left:6px}
+input{width:100%;background:rgba(0,0,0,.4);border:1px solid rgba(0,240,255,.3);color:var(--cyan);border-radius:10px;padding:9px 12px;font:600 15px ui-monospace,Consolas,monospace;outline:none;transition:.2s;color-scheme:dark}
+input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,240,255,.15),0 0 18px rgba(0,240,255,.35)}
+.unit{color:var(--mut);font-size:12px;white-space:nowrap}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-bottom:18px}
+.day{background:var(--panel);border:1px solid rgba(0,240,255,.22);border-radius:18px;padding:20px;backdrop-filter:blur(12px);box-shadow:0 0 30px rgba(0,240,255,.06)}
+.day h3{margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:20px}
+.tag{font-size:11px;letter-spacing:.15em;color:var(--mag);border:1px solid rgba(255,43,214,.5);padding:3px 9px;border-radius:99px}
+.shift{border:1px dashed rgba(0,240,255,.2);border-radius:12px;padding:12px;margin-bottom:10px}
+.shift h4{margin:0 0 6px;font-size:11px;color:var(--mut);letter-spacing:.15em;text-transform:uppercase}
+.line{display:grid;grid-template-columns:1fr 130px 120px;gap:10px;align-items:center;margin:6px 0;font-size:13px}
+.total{margin-top:12px;padding:14px 16px;border-radius:12px;background:linear-gradient(90deg,rgba(182,255,59,.12),rgba(0,240,255,.08));border:1px solid rgba(182,255,59,.35);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.total span{color:var(--mut);font-size:13px}
+.out{font-family:ui-monospace,Consolas,monospace;color:var(--lime);text-shadow:0 0 8px rgba(182,255,59,.4);text-align:right}
+.total .out{font-size:22px;font-weight:700}
+.out.neg{color:var(--red);text-shadow:0 0 10px rgba(255,77,109,.6)}
+.flow-row{display:grid;grid-template-columns:1.4fr 150px 170px;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);margin-bottom:8px}
+.flow-row.hi{border-color:rgba(182,255,59,.45);background:rgba(182,255,59,.06)}
+.flow-day{font-size:11px;letter-spacing:.2em;color:var(--mag);text-transform:uppercase;margin-bottom:2px}
+.flow-row .inp input{padding:6px 10px;font-size:14px}
+.flow-val{font-size:17px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;flex:1}
+.kpi{padding:16px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid rgba(0,240,255,.2)}
+.kpi small{color:var(--mut);text-transform:uppercase;letter-spacing:.12em;font-size:11px}
+.kpi.neg .v{color:var(--red)}
+.kpi .v{font-size:22px;font-family:ui-monospace,Consolas,monospace;margin-top:6px;color:#fff}
+.crf-top{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.ring{width:140px;height:140px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 30px rgba(0,240,255,.35);flex-shrink:0}
+.ring-inner{width:110px;height:110px;border-radius:50%;background:#070d1f;display:grid;place-items:center;font-family:ui-monospace,Consolas,monospace;font-size:20px;color:#fff;font-weight:700}
+.consts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.consts .v{font-size:18px}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--mut)}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:13px;min-width:980px}
+th{color:var(--mut);font-weight:600;text-align:left;padding:8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+td{padding:8px;background:rgba(0,0,0,.25)}
+td:first-child{border-radius:10px 0 0 10px}
+td:last-child{border-radius:0 10px 10px 0}
+td input{padding:6px 8px;font-size:13px;min-width:120px}
+td .out{text-align:right}
+tfoot td{background:rgba(182,255,59,.08);color:var(--lime);font-family:ui-monospace,Consolas,monospace;font-weight:700}
+footer{color:var(--mut);font-size:12px;text-align:center;margin-top:30px;line-height:1.6}
+@media(max-width:700px){.line{grid-template-columns:1fr 110px 100px}.flow-row{grid-template-columns:1fr;}.flow-val{text-align:left}.flow-row .out{text-align:left}}
+</style>
+</head>
+<body>
+<div class="scan"></div>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">DPM METALS · PRODUKCIJSKI MONITOR</div>
+      <h1>Cement &amp; CRF Kontrolna ploča</h1>
+      <p>Formule su preuzete iz Excel tabele · promjene se odmah računaju i čuvaju u pregledniku</p>
+    </div>
+    <div><button class="btn ghost" id="btnReset">Reset na početne vrijednosti</button></div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="cement">⚙ CEMENT</button>
+    <button class="tab" data-tab="crf">▦ CRF</button>
+  </nav>
+
+  <section class="panel active" id="panel-cement">
+    <div class="card">
+      <h2>Ulazni podaci</h2>
+      <div class="grid4" id="cemGlobals"></div>
+    </div>
+    <div class="days" id="cemDays"></div>
+    <div class="card">
+      <h2>Tok silosa · Petak → Subota → Nedjelja</h2>
+      <div id="cemFlow"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-crf">
+    <div class="card">
+      <h2>Pregled projekta</h2>
+      <div class="crf-top">
+        <div class="ring" id="ring"><div class="ring-inner"><span id="ringPct">0%</span></div></div>
+        <div class="kpis">
+          <div class="kpi"><small>Stage 1 Volume (m³)</small><div class="v" id="kD2"></div></div>
+          <div class="kpi"><small>Total Backfill TD (m³)</small><div class="v" id="kD3"></div></div>
+          <div class="kpi"><small>Backfill remaining (m³)</small><div class="v" id="kD4"></div></div>
+          <div class="kpi"><small>% Completed</small><div class="v" id="kD5"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Projektne vrijednosti</h2>
+      <div class="consts" id="crfConsts"></div>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        <h2>Evidencija ciklusa</h2>
+        <button class="btn" id="btnAdd">+ Dodaj red</button>
+        <button class="btn ghost" id="btnCsv">⭳ Export CSV</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Datum</th><th>Smjena</th><th>Radilište</th><th>Faza</th><th>Tip</th><th>Broj ciklusa</th><th>Vol CRF</th><th>Ugrađeni Vol</th><th>Cement kg</th><th>Cement m³</th><th></th>
+          </tr></thead>
+          <tbody id="crfBody"></tbody>
+          <tfoot><tr>
+            <td>Total</td><td></td><td></td><td></td><td></td><td id="tCiklusi"></td><td id="tVol"></td><td id="tIvol"></td><td id="tKg"></td><td id="tM3"></td><td></td>
+          </tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Total Backfill TD = početno stanje (6883,2 m³) + ugrađeni volumen (zbir stupca Ugrađeni Vol). Backfill remaining = Stage 1 Volume − Total Backfill TD.<br>
+    Broj ciklusa u CRF tabeli je u Excelu stupac G ("Broj ciklusa"). Podaci se čuvaju lokalno u vašem pregledniku.
+  </footer>
+</div>
+
+<script>
+const KEY = 'dpm_produkcija_v1';
+const CONST = { REC: 4320, BULK: 2990, STAGE1: 10551, BACKFILL_START: 6883.2, BETON: 6 };
+const DEF_CEM = { C4: 4302, C5: 460, C6: 22.3, C7: 66, F4: 9, F5: 1, F7: 9, F8: 1, F11: 9, F12: 1, F14: 9, F15: 1, F18: 9, F19: 1, F21: 9, F22: 1, J4: 4, J8: 4, J11: 4 };
+const GLOB = [
+  ['C4', 'Cement kg-CRF', 'kg'],
+  ['C5', 'Cement kg-Beton', 'kg'],
+  ['C6', 'Cement/kamion', 't'],
+  ['C7', 'Status cementa u silosu', 't']
+];
+const DAYS = [
+  { name: 'Petak', s1: { crf: 'F4', beton: 'F5', gc: 'G4', gb: 'G5' }, s2: { crf: 'F7', beton: 'F8', gc: 'G7', gb: 'G8' }, tot: 'G9' },
+  { name: 'Subota', s1: { crf: 'F11', beton: 'F12', gc: 'G11', gb: 'G12' }, s2: { crf: 'F14', beton: 'F15', gc: 'G14', gb: 'G15' }, tot: 'G16' },
+  { name: 'Nedjelja', s1: { crf: 'F18', beton: 'F19', gc: 'G18', gb: 'G19' }, s2: { crf: 'F21', beton: 'F22', gc: 'G21', gb: 'G22' }, tot: 'G23' }
+];
+const FLOW = [
+  { day: 'Petak', label: 'Status cementa u silosu', out: 'K3' },
+  { day: 'Petak', label: 'Naručen broj kamiona → dopremljeno', inp: 'J4', out: 'K4' },
+  { day: 'Petak', label: 'Stanje silosa PETAK', out: 'K5' },
+  { day: 'Petak', label: 'PETAK – Proizvodni plan', out: 'K6' },
+  { day: 'Petak', label: 'CEM u silosu – naredni dan SUBOTA', out: 'K7', hi: true },
+  { day: 'Subota', label: 'Broj potrebnih kamiona → dopremljeno', inp: 'J8', out: 'K8' },
+  { day: 'Subota', label: 'SUBOTA – Proizvodni plan', out: 'K9' },
+  { day: 'Subota', label: 'CEM u silosu – naredni dan NEDJELJA', out: 'K10', hi: true },
+  { day: 'Nedjelja', label: 'Broj potrebnih kamiona → dopremljeno', inp: 'J11', out: 'K11' },
+  { day: 'Nedjelja', label: 'NEDJELJA – Proizvodni plan', out: 'K12' },
+  { day: 'Nedjelja', label: 'CEM u silosu – naredni dan PONEDJELJAK', out: 'K13', hi: true }
+];
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const uid = () => Math.random().toString(36).slice(2, 9);
+const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; };
+const fmt = (n, d = 0) => Number(n).toLocaleString('hr-HR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const dmy = s => s ? s.split('-').reverse().join('/') : '';
+
+function defaultRows () {
+  const a = [];
+  for (let y = 2026; y <= 2038; y++) {
+    a.push({ id: uid(), datum: y + '-11-26', smjena: 1, radiliste: 'RUP_0855_XCT_775_SEC1', faza: 1, tip: 'CRF', ciklusi: 9, vol: 28.8 });
+  }
+  return a;
+}
+
+function load () {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.cement && s.crf && Array.isArray(s.crf.rows)) {
+      return { cement: { ...DEF_CEM, ...s.cement }, crf: { rows: s.crf.rows } };
+    }
+  } catch (e) {}
+  return { cement: { ...DEF_CEM }, crf: { rows: defaultRows() } };
+}
+let state = load();
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+/* ---------- CEMENT (replika Excel formula) ---------- */
+function calcCement (s) {
+  const b = CONST.BETON;
+  const r = {};
+  r.G4 = s.F4 * s.C4;
+  r.G5 = s.F5 * b * s.C5;
+  r.G7 = s.F7 * s.C4;
+  r.G8 = s.F8 * b * s.C5;
+  r.G9 = (r.G4 + r.G5 + r.G7 + r.G8) / 1000;
+
+  r.G11 = s.F11 * s.C4;
+  r.G12 = s.C5 * s.F12 * b;
+  r.G14 = s.C4 * s.F14;
+  r.G15 = s.F15 * b * s.C5;
+  r.G16 = (r.G11 + r.G12 + r.G14 + r.G15) / 1000;
+
+  r.G18 = s.F18 * s.C4;
+  r.G19 = s.F19 * b * s.C5;
+  r.G21 = s.F21 * s.C4;
+  r.G22 = s.F22 * b * s.C5;
+  r.G23 = (r.G18 + r.G19 + r.G21 + r.G22) / 1000;
+
+  r.K3 = s.C7;
+  r.K4 = s.J4 * s.C6;
+  r.K5 = r.K3 + r.K4;
+  r.K6 = r.G9;
+  r.K7 = r.K5 - r.K6;
+  r.K8 = s.J8 * s.C6;
+  r.K9 = r.G16;
+  r.K10 = (r.K7 + r.K8) - r.K9;
+  r.K11 = s.J11 * s.C6;
+  r.K12 = r.G23;
+  r.K13 = (r.K10 + r.K11) - r.K12;
+  return r;
+}
+
+function inpCell (k, unit) {
+  return `<div class="inp"><input type="number" step="any" data-cem="${k}" value="${state.cement[k]}"><span class="unit">${unit}</span></div>`;
+}
+
+function buildCement () {
+  $('#cemGlobals').innerHTML = GLOB.map(([k, l, u]) =>
+    `<label class="field"><span>${l}<b class="cell">${k}</b></span><div class="inp"><input type="number" step="any" data-cem="${k}" value="${state.cement[k]}"><span class="unit">${u}</span></div></label>`
+  ).join('');
+
+  const shift = (t, s) => `
+    <div class="shift"><h4>${t}</h4>
+      <div class="line"><span>Broj tura CRF-a <b class="cell">${s.crf}</b></span>${inpCell(s.crf, 'kom')}<span class="out" data-out="${s.gc}" data-u="kg"></span></div>
+      <div class="line"><span>Broj tura Betona <b class="cell">${s.beton}</b></span>${inpCell(s.beton, 'kom')}<span class="out" data-out="${s.gb}" data-u="kg"></span></div>
+    </div>`;
+  $('#cemDays').innerHTML = DAYS.map(d => `
+    <div class="day">
+      <h3>${d.name} <span class="tag">PLAN</span></h3>
+      ${shift('Smjena I', d.s1)}
+      ${shift('Smjena II', d.s2)}
+      <div class="total"><span>Total Cement (${d.name})</span><span class="out" data-out="${d.tot}" data-u="t"></span></div>
+    </div>`).join('');
+
+  $('#cemFlow').innerHTML = FLOW.map(f => `
+    <div class="flow-row ${f.hi ? 'hi' : ''}">
+      <div><div class="flow-day">${f.day}</div>${f.label} <b class="cell">${f.out}</b></div>
+      <div>${f.inp ? inpCell(f.inp, 'kom') + '' : ''}</div>
+      <div class="out flow-val" data-out="${f.out}" data-u="t"></div>
+    </div>`).join('');
+}
+
+function updateCement () {
+  const c = calcCement(state.cement);
+  $$('#panel-cement [data-out]').forEach(el => {
+    const v = c[el.dataset.out];
+    const u = el.dataset.u;
+    el.textContent = fmt(v, u === 't' ? 3 : 0) + ' ' + u;
+    el.classList.toggle('neg', v < 0);
+  });
+}
+
+/* ---------- CRF ---------- */
+function buildCrf () {
+  $('#crfConsts').innerHTML = [
+    ['Cement bulk density', '2990', 'kg/m³'],
+    ['Aggregate loose density', '1590', 'kg/m³'],
+    ['Waste Rock density', '2200', 'kg/m³'],
+    ['Water density', '999.7', 'kg/m³'],
+    ['Recept (kg cementa / ciklus)', String(CONST.REC), 'kg']
+  ].map(([l, v, u]) => `<div class="kpi"><small>${l}</small><div class="v">${v} <span class="unit">${u}</span></div></div>`).join('');
+  $('#kD2').textContent = fmt(CONST.STAGE1, 0);
+  buildCrfTable();
+}
+
+function buildCrfTable () {
+  $('#crfBody').innerHTML = state.crf.rows.map(r => `
+    <tr data-id="${r.id}">
+      <td><input type="date" data-crf="datum" data-row="${r.id}" value="${r.datum}"></td>
+      <td>${r.smjena}</td>
+      <td class="mono">${r.radiliste}</td>
+      <td>${r.faza}</td>
+      <td>${r.tip}</td>
+      <td><input type="number" step="any" data-crf="ciklusi" data-row="${r.id}" value="${r.ciklusi}"></td>
+      <td>${r.vol}</td>
+      <td class="out" data-c="ivol"></td>
+      <td class="out" data-c="kg"></td>
+      <td class="out" data-c="m3"></td>
+      <td><button class="btn danger sm" data-del="${r.id}">✕</button></td>
+    </tr>`).join('');
+  updateCrf();
+}
+
+function updateCrf () {
+  let sumC = 0, sumV = 0, sumI = 0, sumK = 0, sumM = 0;
+  const n = state.crf.rows.length;
+  state.crf.rows.forEach(r => {
+    const iv = r.vol * r.ciklusi;
+    const kg = r.ciklusi * CONST.REC;
+    const m3 = kg / CONST.BULK;
+    sumC += r.ciklusi; sumV += r.vol; sumI += iv; sumK += kg; sumM += m3;
+    const tr = $(`tr[data-id="${r.id}"]`);
+    if (tr) {
+      tr.querySelector('[data-c=ivol]').textContent = fmt(iv, 1) + ' m³';
+      tr.querySelector('[data-c=kg]').textContent = fmt(kg, 0) + ' kg';
+      tr.querySelector('[data-c=m3]').textContent = fmt(m3, 2) + ' m³';
+    }
+  });
+  $('#tCiklusi').textContent = fmt(sumC, 0);
+  $('#tVol').textContent = 'Ø ' + fmt(n ? sumV / n : 0, 2);
+  $('#tIvol').textContent = fmt(sumI, 1) + ' m³';
+  $('#tKg').textContent = fmt(sumK, 0) + ' kg';
+  $('#tM3').textContent = fmt(sumM, 2) + ' m³';
+
+  const total = CONST.BACKFILL_START + sumI;
+  const rem = CONST.STAGE1 - total;
+  const pct = CONST.STAGE1 ? total / CONST.STAGE1 : 0;
+  $('#kD3').textContent = fmt(total, 1);
+  $('#kD4').textContent = fmt(rem, 1);
+  $('#kD4').parentElement.classList.toggle('neg', rem < 0);
+  $('#kD5').textContent = fmt(pct * 100, 2) + ' %';
+  $('#ringPct').textContent = fmt(pct * 100, 1) + ' %';
+  $('#ring').style.background = `conic-gradient(#00f0ff ${Math.min(pct, 1) * 360}deg, rgba(255,255,255,.08) 0deg)`;
+}
+
+/* ---------- EVENTS ---------- */
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.cem) {
+    state.cement[t.dataset.cem] = num(t.value);
+    save();
+    updateCement();
+    return;
+  }
+  if (t.dataset.crf) {
+    const r = state.crf.rows.find(x => x.id === t.dataset.row);
+    if (!r) return;
+    r[t.dataset.crf] = t.dataset.crf === 'datum' ? t.value : num(t.value);
+    save();
+    updateCrf();
+  }
+});
+
+document.addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    state.crf.rows = state.crf.rows.filter(r => r.id !== del.dataset.del);
+    save();
+    buildCrfTable();
+  }
+});
+
+$$('.tab').forEach(b => b.addEventListener('click', () => {
+  $$('.tab').forEach(x => x.classList.toggle('active', x === b));
+  $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + b.dataset.tab));
+}));
+
+$('#btnAdd').addEventListener('click', () => {
+  const last = state.crf.rows[state.crf.rows.length - 1];
+  let datum = '2026-11-26';
+  if (last && last.datum) {
+    const [y, m, d] = last.datum.split('-');
+    datum = (Number(y) + 1) + '-' + m + '-' + d;
+  }
+  state.crf.rows.push({ id: uid(), datum, smjena: 1, radiliste: 'RUP_0855_XCT_775_SEC1', faza: 1, tip: 'CRF', ciklusi: 9, vol: 28.8 });
+  save();
+  buildCrfTable();
+});
+
+$('#btnCsv').addEventListener('click', () => {
+  const hdr = ['Datum', 'Smjena', 'Radiliste', 'Faza', 'Tip', 'Broj ciklusa', 'Vol CRF', 'Ugradjeni Vol', 'Cement kg', 'Cement m3'];
+  const rows = state.crf.rows.map(r => [
+    dmy(r.datum), r.smjena, r.radiliste, r.faza, r.tip, r.ciklusi, r.vol,
+    (r.vol * r.ciklusi).toFixed(1), r.ciklusi * CONST.REC, (r.ciklusi * CONST.REC / CONST.BULK).toFixed(3)
+  ]);
+  const csv = [hdr, ...rows].map(a => a.join(';')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'CRF_evidencija.csv';
+  a.click();
+});
+
+$('#btnReset').addEventListener('click', () => {
+  if (!confirm('Vratiti sve na početne vrijednosti iz Excela?')) return;
+  state = { cement: { ...DEF_CEM }, crf: { rows: defaultRows() } };
+  save();
+  buildCement();
+  updateCement();
+  buildCrf();
+});
+
+/* ---------- INIT ---------- */
+buildCement();
+updateCement();
+buildCrf();
+</script>
+</body>
+</html>
